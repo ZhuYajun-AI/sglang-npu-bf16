@@ -952,7 +952,7 @@ class FusedMoE(torch.nn.Module):
         # for per channel weight quantization
         if shard_id == "w2":
             loaded_weight = _maybe_copy_weight_view_before_h2d(loaded_weight)
-            expert_data.copy_(loaded_weight)
+            expert_data.copy_(loaded_weight.to(expert_data.device, non_blocking=True))
         elif shard_id in ("w1", "w3"):
             self._load_w13(
                 shard_id=shard_id,
@@ -1052,9 +1052,9 @@ class FusedMoE(torch.nn.Module):
             expert_data.narrow(
                 shard_dim, loaded_size, expert_data.shape[shard_dim] - loaded_size
             ).zero_()
-            expert_data.narrow(shard_dim, 0, loaded_size).copy_(loaded_weight)
+            expert_data.narrow(shard_dim, 0, loaded_size).copy_(loaded_weight.to(expert_data.device, non_blocking=True))
         else:
-            expert_data.copy_(loaded_weight)
+            expert_data.copy_(loaded_weight.to(expert_data.device, non_blocking=True))
 
     def _load_w2(
         self,
@@ -1150,9 +1150,9 @@ class FusedMoE(torch.nn.Module):
             expert_data.narrow(
                 shard_dim, loaded_size, expert_data.shape[shard_dim] - loaded_size
             ).zero_()
-            expert_data.narrow(shard_dim, 0, loaded_size).copy_(loaded_weight)
+            expert_data.narrow(shard_dim, 0, loaded_size).copy_(loaded_weight.to(expert_data.device, non_blocking=True))
         else:
-            expert_data.copy_(loaded_weight)
+            expert_data.copy_(loaded_weight.to(expert_data.device, non_blocking=True))
 
     def _maybe_load_bf16_shared_expert_as_fp4(
         self,
@@ -1334,7 +1334,7 @@ class FusedMoE(torch.nn.Module):
             )
         else:
             assert shard_id in ("w1", "w3")
-            expert_data.copy_(loaded_weight)
+            expert_data.copy_(loaded_weight.to(expert_data.device, non_blocking=True))
 
     def _map_global_expert_id_to_local_expert_id(self, expert_id: int) -> int:
         start_idx = self._expert_storage_rank * self._num_local_routed

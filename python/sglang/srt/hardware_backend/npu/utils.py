@@ -562,7 +562,7 @@ def copy_moe_w13(dst: torch.Tensor, src: torch.Tensor) -> None:
         or dst.device.type != "npu"
         or torch.ops.npu.get_npu_format(dst) != NPUACLFormat.ACL_FORMAT_FRACTAL_NZ
     ):
-        dst.copy_(src)
+        dst.copy_(src.to(dst.device, non_blocking=True))
         return
 
     import torch_npu
@@ -570,7 +570,7 @@ def copy_moe_w13(dst: torch.Tensor, src: torch.Tensor) -> None:
     # Even a contiguous BF16 view can retain a 1D storage descriptor.
     base = torch_npu._C._tensor_construct_from_storage(src.untyped_storage())
     if base.ndim != 1 and base.dtype == src.dtype:
-        dst.copy_(src)
+        dst.copy_(src.to(dst.device, non_blocking=True))
     elif src.ndim == 3 and src.shape == dst.shape and src.numel():
         # TP leaves the expert axis intact. Bound both the clone and NZ conversion.
         count = max(1, _NZ_CLONE_LIMIT_BYTES // src[0].nbytes)
@@ -579,7 +579,7 @@ def copy_moe_w13(dst: torch.Tensor, src: torch.Tensor) -> None:
                 weight.clone(memory_format=torch.contiguous_format)
             )
     else:
-        dst.copy_(src.clone(memory_format=torch.contiguous_format))
+        dst.copy_(src.clone(memory_format=torch.contiguous_format).to(dst.device, non_blocking=True))
 
 
 def get_indexer_weight_stream():
